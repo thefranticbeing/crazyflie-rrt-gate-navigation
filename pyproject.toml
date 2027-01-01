@@ -1,0 +1,49 @@
+[tool.poetry]
+name = "crazyflie-rrt-gate-navigation"
+version = "1.0.0"
+description = "RRT path planning for flying a Crazyflie quadrotor through a sequence of gates, in PyBullet and on hardware"
+authors = ["thefranticbeing"]
+license = "MIT"
+readme = "README.md"
+packages = [
+    { include = "gate_navigation" },
+    { include = "safe_control_gym" },
+]
+
+[tool.poetry.dependencies]
+python = "^3.8.10"
+# Planner and simulation
+numpy = "^1.22.1"
+scipy = "^1.8.0"
+matplotlib = "^3.5.1"
+PyYAML = "^6.0"
+pybullet = "^3.2.0"
+gym = "^0.23.0"
+casadi = "^3.5.5"
+munch = "^2.5.0"
+dict-deep = "^4.1.2"
+imageio = "^2.14.1"
+Pillow = "^9.0.0"
+rich = "^12.5.1"
+termcolor = "^1.1.0"
+torch = ">=1.10.2"
+tensorboard = "^2.8.0"
+# Tests (extra: test)
+pytest = { version = "^7.0", optional = true }
+# Other controllers bundled with safe-control-gym, not used by this project (extra: controllers)
+scikit-optimize = { version = "^0.9.0", optional = true }
+pandas = { version = "^1.4.0", optional = true }
+gpytorch = { version = "^1.6.0", optional = true }
+ray = { version = "^1.9.2", optional = true }
+cvxpy = { version = "^1.1.18", optional = true }
+
+[tool.poetry.extras]
+test = ["pytest"]
+controllers = ["scikit-optimize", "pandas", "gpytorch", "ray", "cvxpy"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[build-system]
+requires = ["poetry-core==1.9.1"]
+build-backend = "poetry.core.masonry.api"
