@@ -1,4 +1,4 @@
-"""RRT path planner for flying a quadrotor through an ordered sequence of gates.
+"""RRT path planner for flying a quadrotor through gates in any requested order.
 
 Pipeline
 --------
@@ -73,7 +73,7 @@ class PlannerConfig:
 
 
 class RRTGatePlanner:
-    """Plans a collision-free path through gates in a prescribed order."""
+    """Plans a collision-free path through the gates in any requested order."""
 
     def __init__(self, gates, obstacles, config=None, seed=None):
         """Store the course layout and validate it.

@@ -1,4 +1,5 @@
 """Tests of the RRT planner on the real course layout. They only need NumPy and PyYAML."""
+from itertools import permutations
 from pathlib import Path
 
 import numpy as np
@@ -13,6 +14,7 @@ CONFIG = yaml.safe_load(CONFIG_FILE.read_text())
 COURSE = CONFIG["quadrotor_config"]
 GATES = np.array(COURSE["gates"], dtype=float)
 OBSTACLES = np.array(COURSE["obstacles"], dtype=float)
+ALL_GATES = list(range(1, len(GATES) + 1))
 START = (COURSE["init_state"]["init_x"], COURSE["init_state"]["init_y"])
 GOAL = COURSE["task_info"]["stabilization_goal"]
 
@@ -27,21 +29,24 @@ def crossed_gates(waypoints):
             if np.allclose(point[:2], gate[:2])]
 
 
-def test_course_is_configured_for_gates_1_2_3_4():
-    assert CONFIG["gate_sequence"] == [1, 2, 3, 4]
+def test_configured_sequence_only_uses_existing_gates():
+    assert set(CONFIG["gate_sequence"]) <= set(ALL_GATES)
 
 
-@pytest.mark.parametrize("sequence", [[1, 2, 3, 4], [4, 3, 2, 1], [1, 3, 4, 2, 1, 4]])
+REPEATED_GATES = [(1, 3, 4, 2, 1, 4), (2, 2), (3,)]
+
+
+@pytest.mark.parametrize("sequence", [*permutations(ALL_GATES), *REPEATED_GATES])
 def test_gates_are_crossed_in_the_requested_order(sequence):
     waypoints = plan(sequence)
-    assert crossed_gates(waypoints) == sequence
+    assert crossed_gates(waypoints) == list(sequence)
     np.testing.assert_allclose(waypoints[0], [*START, 1.0])
     np.testing.assert_allclose(waypoints[-1], [GOAL[0], GOAL[1], 1.0])
 
 
 @pytest.mark.parametrize("seed", range(20))
 def test_path_keeps_clear_of_pillars_and_frames(seed):
-    path = interpolate_path(plan([1, 2, 3, 4], seed), speed=0.4, ctrl_freq=30)
+    path = interpolate_path(plan(ALL_GATES, seed), speed=0.4, ctrl_freq=30)
     config = PlannerConfig()
 
     distances = np.linalg.norm(path[:, None, :2] - OBSTACLES[None, :, :2], axis=2)
@@ -58,11 +63,11 @@ def test_path_keeps_clear_of_pillars_and_frames(seed):
 
 
 def test_same_seed_gives_the_same_path():
-    np.testing.assert_array_equal(plan([1, 2, 3, 4], seed=7), plan([1, 2, 3, 4], seed=7))
+    np.testing.assert_array_equal(plan(ALL_GATES, seed=7), plan(ALL_GATES, seed=7))
 
 
 def test_reference_has_constant_speed_and_no_jumps():
-    path = interpolate_path(plan([1, 2, 3, 4]), speed=0.4, ctrl_freq=30)
+    path = interpolate_path(plan(ALL_GATES), speed=0.4, ctrl_freq=30)
     assert np.linalg.norm(np.diff(path, axis=0), axis=1).max() <= 0.4 / 30 + 1e-9
 
 
@@ -76,7 +81,7 @@ def test_gate_at_another_height_is_rejected():
     gates = GATES.copy()
     gates[1, 2] = 1.2
     with pytest.raises(ValueError, match="hit the frame"):
-        RRTGatePlanner(gates, OBSTACLES).plan(START, GOAL, [1, 2, 3, 4])
+        RRTGatePlanner(gates, OBSTACLES).plan(START, GOAL, ALL_GATES)
 
 
 def test_unreachable_goal_raises_instead_of_returning_a_partial_path():

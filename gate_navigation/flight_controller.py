@@ -17,7 +17,7 @@ import numpy as np
 from gate_navigation.rrt_planner import RRTGatePlanner, interpolate_path
 from gate_navigation.sim_utils import Command, PIDController
 
-# Gate numbers in flight order, counted from 1 as on the course map.
+# Used when the configuration does not set a sequence. Any order works, and gates may repeat.
 DEFAULT_GATE_SEQUENCE = (1, 2, 3, 4)
 
 # Duration of the flight phases, in seconds.

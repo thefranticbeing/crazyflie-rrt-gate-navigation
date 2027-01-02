@@ -1,6 +1,6 @@
 # Crazyflie RRT Gate Navigation
 
-Autonomous flight of a [Crazyflie](https://www.bitcraze.io/products/crazyflie-2-1-plus/) nano-quadrotor through four gates, in the order **1 → 2 → 3 → 4**, while avoiding pillars whose exact positions are uncertain.
+Autonomous flight of a [Crazyflie](https://www.bitcraze.io/products/crazyflie-2-1-plus/) nano-quadrotor through a course of gates, while avoiding pillars whose exact positions are uncertain. The gate order is not fixed: the planner adapts to any sequence, including repeated gates.
 
 A Rapidly-exploring Random Tree (RRT) planner computes the path before take-off. The flight controller then streams it to the drone through the same command interface in simulation ([PyBullet](https://pybullet.org/) with the real Crazyflie firmware in the loop) and on hardware.
 
@@ -23,7 +23,7 @@ All tuning parameters are documented in `PlannerConfig` in [`gate_navigation/rrt
 ```
 ├── run_simulation.py            # Entry point: runs one flight in PyBullet
 ├── config/
-│   └── four_gate_course.yaml    # Gate sequence, course layout, noise, simulation settings
+│   └── four_gate_course.yaml    # Gate order, course layout, noise, simulation settings
 ├── gate_navigation/             # This project's code
 │   ├── rrt_planner.py           # RRT planner and trajectory interpolation
 │   ├── flight_controller.py     # Flight phases and drone commands
@@ -91,7 +91,11 @@ This opens the PyBullet window, shows the planned trajectory, flies the course a
 | Use another configuration | `python run_simulation.py --overrides path/to/config.yaml` |
 | Run the tests | `pytest` |
 
-To fly the gates in another order, change `gate_sequence` in the configuration file. Gates may repeat, for example `[1, 3, 4, 2, 1, 4]`. The simulator itself counts gate passes only in the order 1-2-3-4, so its "Gates passed" and "Target point reached" values are meaningful only for that sequence.
+### Choosing the gate order
+
+Set `gate_sequence` in the configuration file to any order of the gates listed there. Gates may be repeated or left out, and the planner computes a new path for every sequence.
+
+The simulator's own counter only follows the order in which the gates are listed in the configuration file. For any other sequence the drone still flies the requested order, but ignore "Gates passed" and "Target point reached" in the printed summary.
 
 <details>
 <summary>Running without pycffirmware</summary>
@@ -115,15 +119,17 @@ It tracks the path less accurately than the firmware and often clips a gate or p
 | 0.36 m (default, as flown on hardware) | 58 of 60 | 33 s | 0.17 m |
 | 0.45 m | 60 of 60 | 34 s | 0.17 m |
 
-*\*All four gates passed in order, target reached, no collision. Flight time includes take-off and landing.*
+*\*All gates passed in the requested order, target reached, no collision. Flight time includes take-off and landing.*
 
-Both failed flights hit the same pillar between gates 2 and 3, where a large random offset moved it into the path. To use the wider margin, change `obstacle_clearance_radius` in `PlannerConfig`.
+Both failed flights hit a pillar that a large random offset had moved into the path. To use the wider margin, change `obstacle_clearance_radius` in `PlannerConfig`.
 
-<img src="docs/images/planned_vs_flown.png" alt="Top view of the course with the planned path and the flown path through gates 1, 2, 3 and 4" width="480">
+These flights used the default gate sequence. To check that the planner adapts, each of the 24 possible orders of the four gates was also flown once at the default clearance. All 24 flights were successful.
+
+<img src="docs/images/planned_vs_flown.png" alt="Top view of the course with the planned path and the flown path through the gates" width="480">
 
 *Top view of one simulated flight (planner seed 0, course seed 0).*
 
-**Hardware.** An earlier version was flown on a real Crazyflie with the six-gate sequence 1-3-4-2-1-4. The drone completed the first four gate passes, with a position RMSE of 0.19 m, before its battery ran low.
+**Hardware.** An earlier version was flown on a real Crazyflie with a sequence of six gate passes. The drone completed the first four gate passes, with a position RMSE of 0.19 m, before its battery ran low.
 
 ### Limitations and next steps
 

@@ -6,7 +6,7 @@ pytest.importorskip("pybullet")
 
 from gate_navigation.flight_controller import Controller  # noqa: E402
 from gate_navigation.sim_utils import Command  # noqa: E402
-from tests.test_rrt_planner import GATES, GOAL, OBSTACLES, START  # noqa: E402
+from tests.test_rrt_planner import GATES, GOAL, OBSTACLES, START, crossed_gates  # noqa: E402
 
 CTRL_FREQ = 30
 
@@ -45,8 +45,10 @@ def test_every_reference_point_is_tracked():
         positions, np.column_stack([controller.ref_x, controller.ref_y, controller.ref_z]))
 
 
-def test_default_sequence_is_1_2_3_4():
-    assert make_controller(planner_seed=0).gate_sequence == (1, 2, 3, 4)
+def test_controller_flies_the_requested_sequence():
+    sequence = [3, 1, 4, 2, 3]
+    controller = make_controller(planner_seed=0, gate_sequence=sequence)
+    assert crossed_gates(controller.waypoints) == sequence
 
 
 def test_interface_must_match_the_selected_mode():

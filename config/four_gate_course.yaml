@@ -1,7 +1,7 @@
-# Four-gate course for the Crazyflie, flown in the order 1-2-3-4.
+# Gate course for the Crazyflie. The gates can be flown in any order.
 
 # Mission
-gate_sequence: [1, 2, 3, 4] # Gates in flight order, numbered as in the `gates` list below
+gate_sequence: [1, 2, 3, 4] # Any order of the gates in the `gates` list below (counted from 1); gates may repeat
 planner_seed: null # Random seed of the RRT planner (null: a new path on every run, integer: repeatable path)
 
 # Simulation
